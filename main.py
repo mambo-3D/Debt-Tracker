@@ -1,248 +1,361 @@
-# Deni v2 - Debt and Budget Tracker (Basic Logic Added)
-# Author:Mambo-3D)
-# ---------------------------------------------------------
-# Deni v2.5 - Added Savings Goals + Basic Reports + Charts
-# --------------------------------------------------------
 
+# Import CustomTkinter for the desktop interface.
 import customtkinter as ctk
-from tkinter import messagebox
-import matplotlib.pyplot as plt
-from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 
-# --------------------- App Setup ------------------------
-ctk.set_appearance_mode("Dark")
-ctk.set_default_color_theme("blue")
+# Import the transaction history window.
+from ui.transaction_history import TransactionHistory
 
+# Import our application configuration.
+import config
+
+# Import the database initialization function.
+from database.connection import initialize_database
+
+# Import financial calculations.
+from core.finance import get_financial_summary
+
+# Import the transaction entry window.
+from ui.transactions import TransactionForm
+
+
+# Define the main DENI application class.
 class DeniApp(ctk.CTk):
-    """
-    Deni: Debt + Budget Tracker
-    Version 2.5: Income/Expenses + Debts + Savings + Reports + Charts
-    """
 
+    # Constructor: Python calls this when we create DeniApp().
     def __init__(self):
+
+        # Initialize the parent CustomTkinter window.
         super().__init__()
 
-        # ------------------ Window Setup -------------------
-        self.title("Deni - Debt & Budget Tracker")
-        self.geometry("1000x650")
+        # Configure the window title.
+        self.title(f"{config.APP_NAME} | Personal Finance")
 
+        # Set the initial window dimensions.
+        self.geometry(
+            f"{config.WINDOW_WIDTH}x{config.WINDOW_HEIGHT}"
+        )
+
+        # Define the minimum window dimensions.
+        self.minsize(
+            config.MIN_WIDTH,
+            config.MIN_HEIGHT
+        )
+
+        # Set the application background.
+        self.configure(
+            fg_color=config.COLORS["background"]
+        )
+
+        # Configure the application grid.
         self.grid_columnconfigure(1, weight=1)
         self.grid_rowconfigure(0, weight=1)
 
-        # ------------------ Data Storage -------------------
-        self.income = 0
-        self.expenses = []
-        self.debts = []
-        self.savings_goal = {"name": None, "target": 0, "saved": 0}
+        # Create the application sidebar.
+        self.create_sidebar()
 
-        # ------------------ Sidebar ------------------------
-        self.sidebar = ctk.CTkFrame(self, width=200, corner_radius=0)
-        self.sidebar.grid(row=0, column=0, sticky="nswe")
+        # Create the main dashboard area.
+        self.create_dashboard()
 
-        self.logo = ctk.CTkLabel(self.sidebar, text="Deni", font=("Arial", 24, "bold"))
-        self.logo.pack(pady=20)
+    # Build the navigation sidebar.
+    def create_sidebar(self):
 
-        self.dashboard_btn = ctk.CTkButton(self.sidebar, text="Dashboard", command=self.show_dashboard)
-        self.dashboard_btn.pack(pady=10)
+        # Create a frame to hold navigation elements.
+        self.sidebar = ctk.CTkFrame(
+            self,
+            width=220,
+            corner_radius=0,
+            fg_color=config.COLORS["sidebar"]
+        )
 
-        self.debts_btn = ctk.CTkButton(self.sidebar, text="Debts", command=self.show_debts)
-        self.debts_btn.pack(pady=10)
+        # Place the sidebar in the first grid column.
+        self.sidebar.grid(
+            row=0,
+            column=0,
+            sticky="nsew"
+        )
 
-        self.budget_btn = ctk.CTkButton(self.sidebar, text="Budget", command=self.show_budget)
-        self.budget_btn.pack(pady=10)
+        # Prevent the sidebar from shrinking below its width.
+        self.sidebar.grid_propagate(False)
 
-        self.savings_btn = ctk.CTkButton(self.sidebar, text="Savings", command=self.show_savings)
-        self.savings_btn.pack(pady=10)
+        # Application logo/title.
+        self.logo = ctk.CTkLabel(
+            self.sidebar,
+            text="DENI",
+            font=("Arial", 28, "bold"),
+            text_color=config.COLORS["primary"]
+        )
 
-        self.reports_btn = ctk.CTkButton(self.sidebar, text="Reports", command=self.show_reports)
-        self.reports_btn.pack(pady=10)
+        # Position the logo.
+        self.logo.pack(pady=(35, 5))
 
-        # ------------------ Main Frame ---------------------
-        self.main_frame = ctk.CTkFrame(self, corner_radius=10)
-        self.main_frame.grid(row=0, column=1, sticky="nswe", padx=20, pady=20)
+        # Application subtitle.
+        self.subtitle = ctk.CTkLabel(
+            self.sidebar,
+            text="PERSONAL FINANCE",
+            font=("Arial", 10),
+            text_color=config.COLORS["muted"]
+        )
 
-        # Load Dashboard by default
-        self.show_dashboard()
+        # Position the subtitle.
+        self.subtitle.pack(pady=(0, 35))
 
-    # ------------------ Helper ---------------------------
-    def clear_main(self):
-        for widget in self.main_frame.winfo_children():
-            widget.destroy()
+        # Navigation options.
+        navigation_items = [
+            "Dashboard",
+            "Transactions",
+            "Budgets",
+            "Debts",
+            "Savings",
+            "Reports",
+            "Settings"
+        ]
 
-    # ------------------ Dashboard ------------------------
-    def show_dashboard(self):
-        self.clear_main()
-        total_expenses = sum(self.expenses) if self.expenses else 0
-        total_debts = sum([d["amount"] for d in self.debts]) if self.debts else 0
-        balance = self.income - total_expenses
+        # Create one button for every navigation option.
+        for item in navigation_items:
 
-        title = ctk.CTkLabel(self.main_frame, text="📊 Dashboard", font=("Arial", 20, "bold"))
-        title.pack(pady=10)
+            # Assign an action to the Transactions navigation button.
+            command = (
+                self.open_transaction_history
+                if item == "Transactions"
+                else None
+            )
 
-        ctk.CTkLabel(self.main_frame, text=f"Total Income: {self.income} Ksh", font=("Arial", 16)).pack(pady=5)
-        ctk.CTkLabel(self.main_frame, text=f"Total Expenses: {total_expenses} Ksh", font=("Arial", 16)).pack(pady=5)
-        ctk.CTkLabel(self.main_frame, text=f"Balance: {balance} Ksh", font=("Arial", 16, "bold")).pack(pady=5)
-        ctk.CTkLabel(self.main_frame, text=f"Outstanding Debts: {total_debts} Ksh", font=("Arial", 16, "bold")).pack(pady=10)
+            # Create the navigation button.
+            button = ctk.CTkButton(
+                self.sidebar,
+                text=f"   {item}",
+                anchor="w",
+                height=42,
+                corner_radius=8,
+                fg_color="transparent",
+                hover_color=config.COLORS["card"],
+                text_color=config.COLORS["text"],
+                command=command
+            )
 
-    # ------------------ Debts ----------------------------
-    def show_debts(self):
-        self.clear_main()
-        title = ctk.CTkLabel(self.main_frame, text="💰 Debts", font=("Arial", 20, "bold"))
-        title.pack(pady=10)
+        
 
-        name_entry = ctk.CTkEntry(self.main_frame, placeholder_text="Debt Name")
-        name_entry.pack(pady=5)
+            # Add the button to the sidebar.
+            button.pack(
+                fill="x",
+                padx=15,
+                pady=4
+            )
 
-        amount_entry = ctk.CTkEntry(self.main_frame, placeholder_text="Amount (Ksh)")
-        amount_entry.pack(pady=5)
+    # Create a reusable financial summary card.
+    def create_summary_card(self, title, amount, color, column):
 
-        interest_entry = ctk.CTkEntry(self.main_frame, placeholder_text="Interest Rate (%)")
-        interest_entry.pack(pady=5)
+        # Create the card container.
+        card = ctk.CTkFrame(
+            self.main_frame,
+            corner_radius=14,
+            fg_color=config.COLORS["card"],
+            border_width=1,
+            border_color=config.COLORS["border"]
+        )
 
-        def add_debt():
-            try:
-                name = name_entry.get()
-                amount = float(amount_entry.get())
-                interest = float(interest_entry.get())
-                if amount <= 0 or interest < 0:
-                    raise ValueError("Values must be positive")
-                self.debts.append({"name": name, "amount": amount, "interest": interest})
-                messagebox.showinfo("Success", f"Debt '{name}' added!")
-                self.show_debts()
-            except ValueError:
-                messagebox.showerror("Error", "Enter valid numbers for amount/interest.")
+        # Position the card in the dashboard grid.
+        card.grid(
+            row=3,
+            column=column,
+            sticky="nsew",
+            padx=8,
+            pady=10
+        )
 
-        ctk.CTkButton(self.main_frame, text="Add Debt", command=add_debt).pack(pady=10)
+        # Add the financial category title.
+        title_label = ctk.CTkLabel(
+            card,
+            text=title,
+            font=("Arial", 12),
+            text_color=config.COLORS["muted"]
+        )
 
-        if self.debts:
-            for d in self.debts:
-                ctk.CTkLabel(self.main_frame, text=f"{d['name']} - {d['amount']} Ksh @ {d['interest']}%").pack()
+        title_label.pack(
+            anchor="w",
+            padx=18,
+            pady=(18, 8)
+        )
 
-    # ------------------ Budget ---------------------------
-    def show_budget(self):
-        self.clear_main()
-        title = ctk.CTkLabel(self.main_frame, text="📅 Budget", font=("Arial", 20, "bold"))
-        title.pack(pady=10)
+        # Create the amount label.
+        amount_label = ctk.CTkLabel(
+            card,
+            text=amount,
+            font=("Arial", 23, "bold"),
+            text_color=color
+        )
 
-        income_entry = ctk.CTkEntry(self.main_frame, placeholder_text="Enter Monthly Income (Ksh)")
-        income_entry.pack(pady=5)
+        amount_label.pack(
+            anchor="w",
+            padx=18,
+            pady=(0, 20)
+        )
 
-        expense_entry = ctk.CTkEntry(self.main_frame, placeholder_text="Add Expense (Ksh)")
-        expense_entry.pack(pady=5)
+        # Return the label so its value can be updated later.
+        return amount_label
 
-        def set_income():
-            try:
-                self.income = float(income_entry.get())
-                if self.income < 0:
-                    raise ValueError
-                messagebox.showinfo("Success", f"Income set: {self.income} Ksh")
-                self.show_dashboard()
-            except ValueError:
-                messagebox.showerror("Error", "Enter a valid income number.")
+    # Build the main dashboard area.
+    def create_dashboard(self):
 
-        def add_expense():
-            try:
-                amount = float(expense_entry.get())
-                if amount <= 0:
-                    raise ValueError
-                self.expenses.append(amount)
-                messagebox.showinfo("Success", f"Expense {amount} Ksh added!")
-                self.show_budget()
-            except ValueError:
-                messagebox.showerror("Error", "Enter a valid expense amount.")
+        # Create the main content frame.
+        self.main_frame = ctk.CTkFrame(
+            self,
+            corner_radius=0,
+            fg_color="transparent"
+        )
 
-        ctk.CTkButton(self.main_frame, text="Set Income", command=set_income).pack(pady=5)
-        ctk.CTkButton(self.main_frame, text="Add Expense", command=add_expense).pack(pady=5)
+        # Position the main content frame.
+        self.main_frame.grid(
+            row=0,
+            column=1,
+            sticky="nsew",
+            padx=30,
+            pady=25
+        )
 
-        if self.expenses:
-            for e in self.expenses:
-                ctk.CTkLabel(self.main_frame, text=f"Expense: {e} Ksh").pack()
+        # Give all four dashboard columns equal expansion priority.
+        for column in range(4):
+            self.main_frame.grid_columnconfigure(column, weight=1)
 
-    # ------------------ Savings --------------------------
-    def show_savings(self):
-        self.clear_main()
-        title = ctk.CTkLabel(self.main_frame, text="💎 Savings Goal", font=("Arial", 20, "bold"))
-        title.pack(pady=10)
+        # Dashboard heading.
+        self.heading = ctk.CTkLabel(
+            self.main_frame,
+            text="Financial Overview",
+            font=("Arial", 28, "bold"),
+            text_color=config.COLORS["text"]
+        )
 
-        goal_entry = ctk.CTkEntry(self.main_frame, placeholder_text="Goal Name (e.g., Laptop)")
-        goal_entry.pack(pady=5)
+        self.heading.grid(
+            row=0,
+            column=0,
+            columnspan=4,
+            sticky="w",
+            pady=(5, 5)
+        )
 
-        target_entry = ctk.CTkEntry(self.main_frame, placeholder_text="Target Amount (Ksh)")
-        target_entry.pack(pady=5)
+        # Dashboard description.
+        self.description = ctk.CTkLabel(
+            self.main_frame,
+            text="Your financial picture, in one place.",
+            font=("Arial", 13),
+            text_color=config.COLORS["muted"]
+        )
 
-        save_entry = ctk.CTkEntry(self.main_frame, placeholder_text="Amount to Save Now (Ksh)")
-        save_entry.pack(pady=5)
+        self.description.grid(
+            row=1,
+            column=0,
+            columnspan=4,
+            sticky="w",
+            pady=(0, 15)
+        )
 
-        def set_goal():
-            try:
-                name = goal_entry.get()
-                target = float(target_entry.get())
-                if target <= 0:
-                    raise ValueError
-                self.savings_goal = {"name": name, "target": target, "saved": 0}
-                messagebox.showinfo("Success", f"Savings goal '{name}' set at {target} Ksh!")
-                self.show_savings()
-            except ValueError:
-                messagebox.showerror("Error", "Enter a valid target.")
+        # Create a separate action row for the transaction button.
+        self.add_transaction_button = ctk.CTkButton(
+            self.main_frame,
+            text="+ Add Transaction",
+            width=170,
+            height=40,
+            command=self.open_transaction_form
+        )
 
-        def add_savings():
-            try:
-                amount = float(save_entry.get())
-                if amount <= 0:
-                    raise ValueError
-                if self.savings_goal["target"] == 0:
-                    messagebox.showwarning("No Goal", "Set a savings goal first.")
-                    return
-                self.savings_goal["saved"] += amount
-                messagebox.showinfo("Saved", f"Added {amount} Ksh to savings!")
-                self.show_savings()
-            except ValueError:
-                messagebox.showerror("Error", "Enter a valid savings amount.")
+        self.add_transaction_button.grid(
+            row=2,
+            column=3,
+            sticky="e",
+            padx=8,
+            pady=(0, 10)
+        )
 
-        ctk.CTkButton(self.main_frame, text="Set Goal", command=set_goal).pack(pady=5)
-        ctk.CTkButton(self.main_frame, text="Add Savings", command=add_savings).pack(pady=5)
+        # Create and store the dashboard summary card labels.
+        self.income_card = self.create_summary_card(
+            "TOTAL INCOME",
+            "KES 0.00",
+            config.COLORS["success"],
+            0
+        )
 
-        if self.savings_goal["target"] > 0:
-            progress = (self.savings_goal["saved"] / self.savings_goal["target"]) * 100
-            ctk.CTkLabel(self.main_frame, text=f"Goal: {self.savings_goal['name']}").pack(pady=5)
-            ctk.CTkLabel(self.main_frame, text=f"Saved: {self.savings_goal['saved']} / {self.savings_goal['target']} Ksh").pack(pady=5)
-            bar = ctk.CTkProgressBar(self.main_frame, width=300)
-            bar.set(progress / 100)
-            bar.pack(pady=10)
+        self.expenses_card = self.create_summary_card(
+            "TOTAL EXPENSES",
+            "KES 0.00",
+            config.COLORS["danger"],
+            1
+        )
 
-    # ------------------ Reports --------------------------
-    def show_reports(self):
-        self.clear_main()
-        title = ctk.CTkLabel(self.main_frame, text="📑 Reports", font=("Arial", 20, "bold"))
-        title.pack(pady=10)
+        self.debt_card = self.create_summary_card(
+            "OUTSTANDING DEBT",
+            "KES 0.00",
+            config.COLORS["primary"],
+            2
+        )
 
-        # Calculate summary
-        total_expenses = sum(self.expenses) if self.expenses else 0
-        total_debts = sum([d["amount"] for d in self.debts]) if self.debts else 0
-        balance = self.income - total_expenses
-        saved = self.savings_goal["saved"]
+        self.savings_card = self.create_summary_card(
+            "NET CASH FLOW",
+            "KES 0.00",
+            config.COLORS["success"],
+            3
+        )
 
-        summary = f"""
-        Income: {self.income} Ksh
-        Expenses: {total_expenses} Ksh
-        Balance: {balance} Ksh
-        Debts: {total_debts} Ksh
-        Savings: {saved} Ksh
-        """
-        ctk.CTkLabel(self.main_frame, text=summary, justify="left").pack(pady=20)
+        # Load actual financial figures.
+        self.refresh_dashboard()
 
-        # Show Pie Chart of finances
-        fig, ax = plt.subplots(figsize=(4, 4))
-        labels = ["Expenses", "Debts", "Savings", "Balance"]
-        values = [total_expenses, total_debts, saved, max(balance, 0)]
-        ax.pie(values, labels=labels, autopct="%1.1f%%", startangle=90)
-        ax.set_title("Financial Breakdown")
+    # Refresh dashboard figures from the database.
+    def refresh_dashboard(self):
 
-        canvas = FigureCanvasTkAgg(fig, master=self.main_frame)
-        canvas.draw()
-        canvas.get_tk_widget().pack()
+        # Retrieve financial totals.
+        summary = get_financial_summary()
 
-# ------------------ Run --------------------------
-if __name__ == "__main__":
-    app = DeniApp()
-    app.mainloop()
+        # Update the income card.
+        self.income_card.configure(
+            text=f"KES {summary['income']:,.2f}"
+        )
+
+        # Update the expenses card.
+        self.expenses_card.configure(
+            text=f"KES {summary['expenses']:,.2f}"
+        )
+
+        # Update the net cash flow card.
+        self.savings_card.configure(
+            text=f"KES {summary['net_cash_flow']:,.2f}"
+        )
+
+    # Open the transaction form.
+    def open_transaction_form(self):
+
+        # Create the transaction entry window.
+        TransactionForm(
+            self,
+            on_success=self.refresh_dashboard
+        )
+    # Open the transaction history window.
+    def open_transaction_history(self):
+
+        # Avoid opening duplicate history windows.
+        if (
+            hasattr(self, "transaction_history_window")
+            and self.transaction_history_window.winfo_exists()
+        ):
+            self.transaction_history_window.lift()
+            return
+
+        # Create the transaction history window.
+        self.transaction_history_window = TransactionHistory(
+            self,
+            on_data_change=self.refresh_dashboard
+        )
+
+# Set the global appearance mode.
+ctk.set_appearance_mode("dark")
+
+# Define the default widget colour theme.
+ctk.set_default_color_theme("blue")
+
+
+# Initialize the database before starting the application.
+initialize_database()
+
+# Create the application instance.
+app = DeniApp()
+
+# Start the application's event loop.
+app.mainloop()
