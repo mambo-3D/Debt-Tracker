@@ -22,8 +22,15 @@ from ui.budgets import BudgetManager
 # Import the debt management window.
 from ui.debts import DebtManager
 
+
+# Import the savings management window.
+from ui.savings import SavingsManager
+
 # Import debt summary calculations.
 from core.debts import get_debt_summary
+
+# Import the financial reports window.
+from ui.reports import ReportsWindow
 
 
 # Define the main DENI application class.
@@ -127,9 +134,15 @@ class DeniApp(ctk.CTk):
 
             elif item == "Budgets":
                 command = self.open_budget_manager
-
+            
             elif item == "Debts":
                 command = self.open_debt_manager
+
+            elif item == "Savings":
+                command = self.open_savings_manager
+
+            elif item == "Reports":
+                command = self.open_reports_window
 
             else:
                 command = None
@@ -397,6 +410,33 @@ class DeniApp(ctk.CTk):
             self,
             on_data_change=self.refresh_dashboard
         )
+
+
+        # Open the savings management window.
+    def open_savings_manager(self):
+
+        # Avoid opening duplicate savings windows.
+        if (
+            hasattr(self, "savings_window")
+            and self.savings_window.winfo_exists()
+        ):
+            self.savings_window.lift()
+            return
+
+        # Create the savings management window.
+        # Pass the dashboard refresh function to the savings manager.
+        self.savings_window = SavingsManager(
+            self,
+            on_data_change=self.refresh_dashboard
+        )
+
+
+
+    # Open the financial reports window.
+    def open_reports_window(self):
+
+        # Create the reports window.
+        ReportsWindow(self)   
 
 
 # Set the global appearance mode.
