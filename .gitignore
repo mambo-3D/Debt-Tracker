@@ -17,3 +17,6 @@ database/*.db-wal
 # Editor files
 .vscode/
 .idea/
+
+# Local database backups
+database/backups/
