@@ -1,4 +1,3 @@
-
 # Import CustomTkinter for the desktop interface.
 import customtkinter as ctk
 
@@ -16,6 +15,15 @@ from core.finance import get_financial_summary
 
 # Import the transaction entry window.
 from ui.transactions import TransactionForm
+
+# Import the budget management window.
+from ui.budgets import BudgetManager
+
+# Import the debt management window.
+from ui.debts import DebtManager
+
+# Import debt summary calculations.
+from core.debts import get_debt_summary
 
 
 # Define the main DENI application class.
@@ -113,12 +121,18 @@ class DeniApp(ctk.CTk):
         # Create one button for every navigation option.
         for item in navigation_items:
 
-            # Assign an action to the Transactions navigation button.
-            command = (
-                self.open_transaction_history
-                if item == "Transactions"
-                else None
-            )
+            # Assign actions to navigation buttons.
+            if item == "Transactions":
+                command = self.open_transaction_history
+
+            elif item == "Budgets":
+                command = self.open_budget_manager
+
+            elif item == "Debts":
+                command = self.open_debt_manager
+
+            else:
+                command = None
 
             # Create the navigation button.
             button = ctk.CTkButton(
@@ -132,8 +146,6 @@ class DeniApp(ctk.CTk):
                 text_color=config.COLORS["text"],
                 command=command
             )
-
-        
 
             # Add the button to the sidebar.
             button.pack(
@@ -304,6 +316,9 @@ class DeniApp(ctk.CTk):
         # Retrieve financial totals.
         summary = get_financial_summary()
 
+        # Retrieve debt totals.
+        debt_summary = get_debt_summary()
+
         # Update the income card.
         self.income_card.configure(
             text=f"KES {summary['income']:,.2f}"
@@ -312,6 +327,11 @@ class DeniApp(ctk.CTk):
         # Update the expenses card.
         self.expenses_card.configure(
             text=f"KES {summary['expenses']:,.2f}"
+        )
+
+        # Update the outstanding debt card.
+        self.debt_card.configure(
+            text=f"KES {debt_summary['total_outstanding']:,.2f}"
         )
 
         # Update the net cash flow card.
@@ -327,6 +347,7 @@ class DeniApp(ctk.CTk):
             self,
             on_success=self.refresh_dashboard
         )
+
     # Open the transaction history window.
     def open_transaction_history(self):
 
@@ -344,12 +365,45 @@ class DeniApp(ctk.CTk):
             on_data_change=self.refresh_dashboard
         )
 
+    # Open the budget management window.
+    def open_budget_manager(self):
+
+        # Check whether the budget window is already open.
+        if (
+            hasattr(self, "budget_window")
+            and self.budget_window.winfo_exists()
+        ):
+            # Bring the existing window to the front.
+            self.budget_window.lift()
+            return
+
+        # Create a new budget management window.
+        self.budget_window = BudgetManager(self)
+
+    # Open the debt management window.
+    def open_debt_manager(self):
+
+        # Avoid opening duplicate debt windows.
+        if (
+            hasattr(self, "debt_window")
+            and self.debt_window.winfo_exists()
+        ):
+            self.debt_window.lift()
+            return
+
+        # Create the debt management window.
+        # Pass the dashboard refresh function to the debt manager.
+        self.debt_window = DebtManager(
+            self,
+            on_data_change=self.refresh_dashboard
+        )
+
+
 # Set the global appearance mode.
 ctk.set_appearance_mode("dark")
 
 # Define the default widget colour theme.
 ctk.set_default_color_theme("blue")
-
 
 # Initialize the database before starting the application.
 initialize_database()
