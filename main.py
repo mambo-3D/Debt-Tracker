@@ -7,6 +7,9 @@ from ui.transaction_history import TransactionHistory
 # Import our application configuration.
 import config
 
+
+from core.settings import get_setting
+
 # Import the database initialization function.
 from database.connection import initialize_database
 
@@ -32,6 +35,8 @@ from core.debts import get_debt_summary
 # Import the financial reports window.
 from ui.reports import ReportsWindow
 
+
+from ui.settings import SettingsWindow
 
 # Define the main DENI application class.
 class DeniApp(ctk.CTk):
@@ -143,6 +148,9 @@ class DeniApp(ctk.CTk):
 
             elif item == "Reports":
                 command = self.open_reports_window
+
+            elif item == "Settings":
+                command = self.open_settings_window
 
             else:
                 command = None
@@ -439,14 +447,33 @@ class DeniApp(ctk.CTk):
         ReportsWindow(self)   
 
 
-# Set the global appearance mode.
-ctk.set_appearance_mode("dark")
+
+    # Open the application settings window.
+    def open_settings_window(self):
+
+        # Avoid opening duplicate settings windows.
+        if (
+            hasattr(self, "settings_window")
+            and self.settings_window.winfo_exists()
+        ):
+            self.settings_window.lift()
+            return
+
+        # Create the settings window.
+        self.settings_window = SettingsWindow(self)
+
+
+# Initialize the database before loading saved preferences.
+initialize_database()
+
+# Load the user's saved appearance preference.
+saved_appearance = get_setting("appearance")
+
+# Apply the saved appearance mode.
+ctk.set_appearance_mode(saved_appearance.lower())
 
 # Define the default widget colour theme.
 ctk.set_default_color_theme("blue")
-
-# Initialize the database before starting the application.
-initialize_database()
 
 # Create the application instance.
 app = DeniApp()

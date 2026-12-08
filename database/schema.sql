@@ -96,3 +96,11 @@ ON transactions(category);
 -- Improve debt payment lookups.
 CREATE INDEX IF NOT EXISTS idx_debt_payments_debt
 ON debt_payments(debt_id);
+
+
+-- Store application preferences.
+CREATE TABLE IF NOT EXISTS app_settings (
+    setting_key TEXT PRIMARY KEY,
+    setting_value TEXT NOT NULL,
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
