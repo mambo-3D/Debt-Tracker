@@ -1,23 +1,36 @@
+
+# ============================================================
+# DENI — PERSONAL FINANCE MANAGER
+# Main application window
+# ============================================================
+
+
 # Import CustomTkinter for the desktop interface.
 import customtkinter as ctk
 
-# Import the transaction history window.
-from ui.transaction_history import TransactionHistory
-
-# Import our application configuration.
+# Import application configuration.
 import config
 
+# Import database initialization.
+from database.connection import initialize_database
 
+# Import application settings.
 from core.settings import get_setting
 
-# Import the database initialization function.
-from database.connection import initialize_database
+# Import the centralized theme manager.
+from core.theme_manager import apply_theme
 
 # Import financial calculations.
 from core.finance import get_financial_summary
 
+# Import debt summary calculations.
+from core.debts import get_debt_summary
+
 # Import the transaction entry window.
 from ui.transactions import TransactionForm
+
+# Import the transaction history window.
+from ui.transaction_history import TransactionHistory
 
 # Import the budget management window.
 from ui.budgets import BudgetManager
@@ -25,61 +38,69 @@ from ui.budgets import BudgetManager
 # Import the debt management window.
 from ui.debts import DebtManager
 
-
 # Import the savings management window.
 from ui.savings import SavingsManager
-
-# Import debt summary calculations.
-from core.debts import get_debt_summary
 
 # Import the financial reports window.
 from ui.reports import ReportsWindow
 
-
+# Import the application settings window.
 from ui.settings import SettingsWindow
 
-# Define the main DENI application class.
+
+# ============================================================
+# MAIN APPLICATION CLASS
+# ============================================================
+
 class DeniApp(ctk.CTk):
 
-    # Constructor: Python calls this when we create DeniApp().
+    # --------------------------------------------------------
+    # APPLICATION INITIALIZATION
+    # --------------------------------------------------------
+
     def __init__(self):
 
         # Initialize the parent CustomTkinter window.
         super().__init__()
 
-        # Configure the window title.
-        self.title(f"{config.APP_NAME} | Personal Finance")
+        # Configure the application title.
+        self.title(
+            f"{config.APP_NAME} | Personal Finance"
+        )
 
         # Set the initial window dimensions.
         self.geometry(
             f"{config.WINDOW_WIDTH}x{config.WINDOW_HEIGHT}"
         )
 
-        # Define the minimum window dimensions.
+        # Define the minimum supported window dimensions.
         self.minsize(
             config.MIN_WIDTH,
             config.MIN_HEIGHT
         )
 
-        # Set the application background.
+        # Apply the active application background colour.
         self.configure(
             fg_color=config.COLORS["background"]
         )
 
-        # Configure the application grid.
+        # Configure the main application grid.
         self.grid_columnconfigure(1, weight=1)
         self.grid_rowconfigure(0, weight=1)
 
-        # Create the application sidebar.
+        # Create the navigation sidebar.
         self.create_sidebar()
 
-        # Create the main dashboard area.
+        # Create the main dashboard.
         self.create_dashboard()
 
-    # Build the navigation sidebar.
+    # --------------------------------------------------------
+    # SIDEBAR
+    # --------------------------------------------------------
+
     def create_sidebar(self):
 
-        # Create a frame to hold navigation elements.
+        # Create the sidebar container.
         self.sidebar = ctk.CTkFrame(
             self,
             width=220,
@@ -87,7 +108,7 @@ class DeniApp(ctk.CTk):
             fg_color=config.COLORS["sidebar"]
         )
 
-        # Place the sidebar in the first grid column.
+        # Position the sidebar.
         self.sidebar.grid(
             row=0,
             column=0,
@@ -97,7 +118,7 @@ class DeniApp(ctk.CTk):
         # Prevent the sidebar from shrinking below its width.
         self.sidebar.grid_propagate(False)
 
-        # Application logo/title.
+        # Create the application logo.
         self.logo = ctk.CTkLabel(
             self.sidebar,
             text="DENI",
@@ -105,10 +126,11 @@ class DeniApp(ctk.CTk):
             text_color=config.COLORS["primary"]
         )
 
-        # Position the logo.
-        self.logo.pack(pady=(35, 5))
+        self.logo.pack(
+            pady=(35, 5)
+        )
 
-        # Application subtitle.
+        # Create the application subtitle.
         self.subtitle = ctk.CTkLabel(
             self.sidebar,
             text="PERSONAL FINANCE",
@@ -116,10 +138,11 @@ class DeniApp(ctk.CTk):
             text_color=config.COLORS["muted"]
         )
 
-        # Position the subtitle.
-        self.subtitle.pack(pady=(0, 35))
+        self.subtitle.pack(
+            pady=(0, 35)
+        )
 
-        # Navigation options.
+        # Define the sidebar navigation options.
         navigation_items = [
             "Dashboard",
             "Transactions",
@@ -130,29 +153,41 @@ class DeniApp(ctk.CTk):
             "Settings"
         ]
 
+        # Store navigation button references.
+        # These references allow us to update their colours later.
+        self.navigation_buttons = []
+
         # Create one button for every navigation option.
         for item in navigation_items:
 
-            # Assign actions to navigation buttons.
+            # Assign the correct action to each navigation option.
             if item == "Transactions":
+
                 command = self.open_transaction_history
 
             elif item == "Budgets":
+
                 command = self.open_budget_manager
-            
+
             elif item == "Debts":
+
                 command = self.open_debt_manager
 
             elif item == "Savings":
+
                 command = self.open_savings_manager
 
             elif item == "Reports":
+
                 command = self.open_reports_window
 
             elif item == "Settings":
+
                 command = self.open_settings_window
 
             else:
+
+                # Dashboard is already the current main screen.
                 command = None
 
             # Create the navigation button.
@@ -168,14 +203,20 @@ class DeniApp(ctk.CTk):
                 command=command
             )
 
-            # Add the button to the sidebar.
+            # Position the navigation button.
             button.pack(
                 fill="x",
                 padx=15,
                 pady=4
             )
 
-    # Create a reusable financial summary card.
+            # Store the button for future theme updates.
+            self.navigation_buttons.append(button)
+
+    # --------------------------------------------------------
+    # DASHBOARD SUMMARY CARD
+    # --------------------------------------------------------
+
     def create_summary_card(self, title, amount, color, column):
 
         # Create the card container.
@@ -196,7 +237,7 @@ class DeniApp(ctk.CTk):
             pady=10
         )
 
-        # Add the financial category title.
+        # Create the financial category title.
         title_label = ctk.CTkLabel(
             card,
             text=title,
@@ -210,7 +251,7 @@ class DeniApp(ctk.CTk):
             pady=(18, 8)
         )
 
-        # Create the amount label.
+        # Create the financial amount label.
         amount_label = ctk.CTkLabel(
             card,
             text=amount,
@@ -224,20 +265,28 @@ class DeniApp(ctk.CTk):
             pady=(0, 20)
         )
 
-        # Return the label so its value can be updated later.
-        return amount_label
+        # Return references to all card widgets.
+        # This allows refresh_theme() to update them later.
+        return {
+            "frame": card,
+            "title": title_label,
+            "amount": amount_label
+        }
 
-    # Build the main dashboard area.
+    # --------------------------------------------------------
+    # MAIN DASHBOARD
+    # --------------------------------------------------------
+
     def create_dashboard(self):
 
-        # Create the main content frame.
+        # Create the main dashboard container.
         self.main_frame = ctk.CTkFrame(
             self,
             corner_radius=0,
             fg_color="transparent"
         )
 
-        # Position the main content frame.
+        # Position the main dashboard container.
         self.main_frame.grid(
             row=0,
             column=1,
@@ -248,9 +297,13 @@ class DeniApp(ctk.CTk):
 
         # Give all four dashboard columns equal expansion priority.
         for column in range(4):
-            self.main_frame.grid_columnconfigure(column, weight=1)
 
-        # Dashboard heading.
+            self.main_frame.grid_columnconfigure(
+                column,
+                weight=1
+            )
+
+        # Create the dashboard heading.
         self.heading = ctk.CTkLabel(
             self.main_frame,
             text="Financial Overview",
@@ -266,7 +319,7 @@ class DeniApp(ctk.CTk):
             pady=(5, 5)
         )
 
-        # Dashboard description.
+        # Create the dashboard description.
         self.description = ctk.CTkLabel(
             self.main_frame,
             text="Your financial picture, in one place.",
@@ -282,12 +335,15 @@ class DeniApp(ctk.CTk):
             pady=(0, 15)
         )
 
-        # Create a separate action row for the transaction button.
+        # Create the Add Transaction button.
         self.add_transaction_button = ctk.CTkButton(
             self.main_frame,
             text="+ Add Transaction",
             width=170,
             height=40,
+            fg_color=config.COLORS["primary"],
+            hover_color=config.COLORS["border"],
+            text_color="#FFFFFF",
             command=self.open_transaction_form
         )
 
@@ -299,7 +355,7 @@ class DeniApp(ctk.CTk):
             pady=(0, 10)
         )
 
-        # Create and store the dashboard summary card labels.
+        # Create the income summary card.
         self.income_card = self.create_summary_card(
             "TOTAL INCOME",
             "KES 0.00",
@@ -307,6 +363,7 @@ class DeniApp(ctk.CTk):
             0
         )
 
+        # Create the expenses summary card.
         self.expenses_card = self.create_summary_card(
             "TOTAL EXPENSES",
             "KES 0.00",
@@ -314,6 +371,7 @@ class DeniApp(ctk.CTk):
             1
         )
 
+        # Create the outstanding debt summary card.
         self.debt_card = self.create_summary_card(
             "OUTSTANDING DEBT",
             "KES 0.00",
@@ -321,6 +379,7 @@ class DeniApp(ctk.CTk):
             2
         )
 
+        # Create the net cash flow summary card.
         self.savings_card = self.create_summary_card(
             "NET CASH FLOW",
             "KES 0.00",
@@ -328,55 +387,142 @@ class DeniApp(ctk.CTk):
             3
         )
 
-        # Load actual financial figures.
+        # Load the latest financial figures from the database.
         self.refresh_dashboard()
 
-    # Refresh dashboard figures from the database.
+    # --------------------------------------------------------
+    # REFRESH DASHBOARD FINANCIAL FIGURES
+    # --------------------------------------------------------
+
     def refresh_dashboard(self):
 
-        # Retrieve financial totals.
+        # Retrieve the financial totals.
         summary = get_financial_summary()
 
-        # Retrieve debt totals.
+        # Retrieve the debt totals.
         debt_summary = get_debt_summary()
 
-        # Update the income card.
-        self.income_card.configure(
+        # Update the income card amount.
+        self.income_card["amount"].configure(
             text=f"KES {summary['income']:,.2f}"
         )
 
-        # Update the expenses card.
-        self.expenses_card.configure(
+        # Update the expenses card amount.
+        self.expenses_card["amount"].configure(
             text=f"KES {summary['expenses']:,.2f}"
         )
 
-        # Update the outstanding debt card.
-        self.debt_card.configure(
+        # Update the outstanding debt card amount.
+        self.debt_card["amount"].configure(
             text=f"KES {debt_summary['total_outstanding']:,.2f}"
         )
 
-        # Update the net cash flow card.
-        self.savings_card.configure(
+        # Update the net cash flow card amount.
+        self.savings_card["amount"].configure(
             text=f"KES {summary['net_cash_flow']:,.2f}"
         )
 
-    # Open the transaction form.
+    # --------------------------------------------------------
+    # REFRESH APPLICATION THEME
+    # --------------------------------------------------------
+
+    def refresh_theme(self):
+
+        # Update the main application background.
+        self.configure(
+            fg_color=config.COLORS["background"]
+        )
+
+        # Update the sidebar background.
+        self.sidebar.configure(
+            fg_color=config.COLORS["sidebar"]
+        )
+
+        # Update the application logo.
+        self.logo.configure(
+            text_color=config.COLORS["primary"]
+        )
+
+        # Update the sidebar subtitle.
+        self.subtitle.configure(
+            text_color=config.COLORS["muted"]
+        )
+
+        # Update all navigation buttons.
+        for button in self.navigation_buttons:
+
+            button.configure(
+                fg_color="transparent",
+                hover_color=config.COLORS["card"],
+                text_color=config.COLORS["text"]
+            )
+
+        # Update the dashboard heading.
+        self.heading.configure(
+            text_color=config.COLORS["text"]
+        )
+
+        # Update the dashboard description.
+        self.description.configure(
+            text_color=config.COLORS["muted"]
+        )
+
+        # Update the Add Transaction button.
+        self.add_transaction_button.configure(
+            fg_color=config.COLORS["primary"],
+            hover_color=config.COLORS["border"],
+            text_color="#FFFFFF"
+        )
+
+        # Define each summary card and its accent colour.
+        cards = [
+            (self.income_card, "success"),
+            (self.expenses_card, "danger"),
+            (self.debt_card, "primary"),
+            (self.savings_card, "success")
+        ]
+
+        # Refresh every summary card.
+        for card, color_key in cards:
+
+            # Update the card background and border.
+            card["frame"].configure(
+                fg_color=config.COLORS["card"],
+                border_color=config.COLORS["border"]
+            )
+
+            # Update the card title colour.
+            card["title"].configure(
+                text_color=config.COLORS["muted"]
+            )
+
+            # Update the financial amount colour.
+            card["amount"].configure(
+                text_color=config.COLORS[color_key]
+            )
+
+    # --------------------------------------------------------
+    # TRANSACTION WINDOWS
+    # --------------------------------------------------------
+
     def open_transaction_form(self):
 
-        # Create the transaction entry window.
+        # Open the transaction entry window.
+        # Refresh the dashboard after a successful transaction.
         TransactionForm(
             self,
             on_success=self.refresh_dashboard
         )
 
-    # Open the transaction history window.
     def open_transaction_history(self):
 
-        # Avoid opening duplicate history windows.
+        # Check whether the transaction history window is already open.
         if (
             hasattr(self, "transaction_history_window")
             and self.transaction_history_window.winfo_exists()
         ):
+
+            # Bring the existing window to the front.
             self.transaction_history_window.lift()
             return
 
@@ -386,14 +532,18 @@ class DeniApp(ctk.CTk):
             on_data_change=self.refresh_dashboard
         )
 
-    # Open the budget management window.
+    # --------------------------------------------------------
+    # BUDGET MANAGEMENT
+    # --------------------------------------------------------
+
     def open_budget_manager(self):
 
-        # Check whether the budget window is already open.
+        # Avoid opening duplicate budget windows.
         if (
             hasattr(self, "budget_window")
             and self.budget_window.winfo_exists()
         ):
+
             # Bring the existing window to the front.
             self.budget_window.lift()
             return
@@ -401,7 +551,10 @@ class DeniApp(ctk.CTk):
         # Create a new budget management window.
         self.budget_window = BudgetManager(self)
 
-    # Open the debt management window.
+    # --------------------------------------------------------
+    # DEBT MANAGEMENT
+    # --------------------------------------------------------
+
     def open_debt_manager(self):
 
         # Avoid opening duplicate debt windows.
@@ -409,18 +562,22 @@ class DeniApp(ctk.CTk):
             hasattr(self, "debt_window")
             and self.debt_window.winfo_exists()
         ):
+
+            # Bring the existing window to the front.
             self.debt_window.lift()
             return
 
         # Create the debt management window.
-        # Pass the dashboard refresh function to the debt manager.
+        # Refresh the dashboard after a debt change.
         self.debt_window = DebtManager(
             self,
             on_data_change=self.refresh_dashboard
         )
 
+    # --------------------------------------------------------
+    # SAVINGS MANAGEMENT
+    # --------------------------------------------------------
 
-        # Open the savings management window.
     def open_savings_manager(self):
 
         # Avoid opening duplicate savings windows.
@@ -428,27 +585,31 @@ class DeniApp(ctk.CTk):
             hasattr(self, "savings_window")
             and self.savings_window.winfo_exists()
         ):
+
+            # Bring the existing window to the front.
             self.savings_window.lift()
             return
 
         # Create the savings management window.
-        # Pass the dashboard refresh function to the savings manager.
+        # Refresh the dashboard after a savings change.
         self.savings_window = SavingsManager(
             self,
             on_data_change=self.refresh_dashboard
         )
 
+    # --------------------------------------------------------
+    # FINANCIAL REPORTS
+    # --------------------------------------------------------
 
-
-    # Open the financial reports window.
     def open_reports_window(self):
 
-        # Create the reports window.
-        ReportsWindow(self)   
+        # Open the financial reports window.
+        ReportsWindow(self)
 
+    # --------------------------------------------------------
+    # APPLICATION SETTINGS
+    # --------------------------------------------------------
 
-
-    # Open the application settings window.
     def open_settings_window(self):
 
         # Avoid opening duplicate settings windows.
@@ -456,12 +617,18 @@ class DeniApp(ctk.CTk):
             hasattr(self, "settings_window")
             and self.settings_window.winfo_exists()
         ):
+
+            # Bring the existing settings window to the front.
             self.settings_window.lift()
             return
 
-        # Create the settings window.
+        # Create the application settings window.
         self.settings_window = SettingsWindow(self)
 
+
+# ============================================================
+# APPLICATION STARTUP
+# ============================================================
 
 # Initialize the database before loading saved preferences.
 initialize_database()
@@ -469,13 +636,13 @@ initialize_database()
 # Load the user's saved appearance preference.
 saved_appearance = get_setting("appearance")
 
-# Apply the saved appearance mode.
-ctk.set_appearance_mode(saved_appearance.lower())
+# Apply the saved appearance and colour palette.
+apply_theme(saved_appearance)
 
-# Define the default widget colour theme.
+# Define the default CustomTkinter widget colour theme.
 ctk.set_default_color_theme("blue")
 
-# Create the application instance.
+# Create the main DENI application instance.
 app = DeniApp()
 
 # Start the application's event loop.

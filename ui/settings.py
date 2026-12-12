@@ -17,6 +17,9 @@ from core.settings import (
 from core.database_backup import create_database_backup
 
 
+# Import the centralized theme manager.
+from core.theme_manager import apply_theme
+
 # ============================================================
 # SETTINGS WINDOW
 # ============================================================
@@ -216,14 +219,12 @@ class SettingsWindow(ctk.CTkToplevel):
 
     def change_appearance(self, selected_value):
 
-        # Apply appearance immediately.
-        ctk.set_appearance_mode(
-            selected_value.lower()
-        )
-
         try:
 
-            # Persist the selected appearance.
+            # Apply the selected theme and update the colour palette.
+            apply_theme(selected_value)
+
+            # Save the selected preference.
             save_setting(
                 "appearance",
                 selected_value
@@ -232,14 +233,17 @@ class SettingsWindow(ctk.CTkToplevel):
             # Update local settings.
             self.settings["appearance"] = selected_value
 
+            # Inform the application that its theme has changed.
+            if hasattr(self.master, "refresh_theme"):
+                self.master.refresh_theme()
+
         except Exception as error:
 
             messagebox.showerror(
                 "Settings Error",
-                f"Unable to save appearance:\n{error}",
+                f"Unable to apply appearance:\n{error}",
                 parent=self
             )
-
     # --------------------------------------------------------
     # DATE FORMAT SETTINGS
     # --------------------------------------------------------
