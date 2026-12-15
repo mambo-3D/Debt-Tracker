@@ -1,36 +1,35 @@
 
-# DENI Qt design system
-#
-# This module owns visual tokens and shared Qt widget styling.
-# It contains no finance or database logic.
+# DENI Qt Design System
+# Central location for application colours and widget styling.
+# No finance or database logic belongs here.
 
 DARK_THEME = {
-    "background": "#0F172A",
-    "sidebar": "#111C30",
-    "card": "#182438",
-    "surface": "#1E2B40",
-    "input": "#111C30",
+    "background": "#0B1423",
+    "sidebar": "#101E31",
+    "card": "#142238",
+    "surface": "#1B2B42",
+    "input": "#101E31",
     "primary": "#3B82F6",
     "primary_hover": "#2563EB",
-    "success": "#10B981",
-    "danger": "#F87171",
+    "success": "#34D399",
+    "danger": "#FB7185",
     "warning": "#FBBF24",
     "text": "#F1F5F9",
-    "muted": "#94A3B8",
-    "border": "#2B3A50",
-    "selection": "#263F65",
+    "muted": "#91A4BC",
+    "border": "#263850",
+    "selection": "#1D3C67",
 }
 
 LIGHT_THEME = {
-    "background": "#F4F6FA",
+    "background": "#F3F6FB",
     "sidebar": "#FFFFFF",
     "card": "#FFFFFF",
-    "surface": "#F8FAFC",
+    "surface": "#F1F5F9",
     "input": "#FFFFFF",
     "primary": "#2563EB",
     "primary_hover": "#1D4ED8",
     "success": "#059669",
-    "danger": "#DC2626",
+    "danger": "#E11D48",
     "warning": "#D97706",
     "text": "#172033",
     "muted": "#64748B",
@@ -41,7 +40,6 @@ LIGHT_THEME = {
 
 def get_theme(appearance="Dark"):
     """Return an independent copy of the selected palette."""
-
     if appearance == "Light":
         return LIGHT_THEME.copy()
 
@@ -49,7 +47,7 @@ def get_theme(appearance="Dark"):
 
 
 def build_stylesheet(theme):
-    """Build the shared stylesheet for DENI's Qt interface."""
+    """Build the shared DENI application stylesheet."""
 
     return f"""
     QMainWindow {{
@@ -68,44 +66,117 @@ def build_stylesheet(theme):
         border-right: 1px solid {theme['border']};
     }}
 
+    QFrame#TopBar {{
+        background-color: {theme['background']};
+        border: none;
+        border-bottom: 1px solid {theme['border']};
+    }}
+
+    QLabel#Brand {{
+        color: {theme['primary']};
+        font-size: 29px;
+        font-weight: 800;
+        letter-spacing: 1px;
+    }}
+
+    QLabel#BrandSubtitle {{
+        color: {theme['muted']};
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 1px;
+    }}
+
+    QLabel#SectionLabel {{
+        color: {theme['muted']};
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 1px;
+    }}
+
+    QLabel#TopBarLabel {{
+        color: {theme['muted']};
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 1px;
+    }}
+
+    QLabel#StatusPill {{
+        background-color: {theme['surface']};
+        color: {theme['success']};
+        border: 1px solid {theme['border']};
+        border-radius: 12px;
+        padding: 6px 12px;
+        font-size: 11px;
+        font-weight: 600;
+    }}
+
+    QPushButton#NavButton {{
+        background-color: transparent;
+        color: {theme['muted']};
+        border: none;
+        border-radius: 8px;
+        text-align: left;
+        padding: 11px 13px;
+        min-height: 22px;
+        font-weight: 500;
+    }}
+
+    QPushButton#NavButton:hover {{
+        background-color: {theme['surface']};
+        color: {theme['text']};
+    }}
+
+    QPushButton#NavButton:checked {{
+        background-color: {theme['selection']};
+        color: {theme['text']};
+        border-left: 3px solid {theme['primary']};
+        font-weight: 700;
+    }}
+
+    QPushButton#NavButton:disabled {{
+        color: {theme['muted']};
+        background-color: transparent;
+    }}
+
+    QPushButton#PrimaryButton {{
+        background-color: {theme['primary']};
+        color: #FFFFFF;
+        border: none;
+        border-radius: 7px;
+        padding: 9px 16px;
+        font-weight: 600;
+    }}
+
+    QPushButton#PrimaryButton:hover {{
+        background-color: {theme['primary_hover']};
+    }}
+
+    QPushButton#QuietButton {{
+        background-color: {theme['surface']};
+        color: {theme['text']};
+        border: 1px solid {theme['border']};
+        border-radius: 7px;
+        padding: 8px 14px;
+    }}
+
+    QPushButton#QuietButton:hover {{
+        border-color: {theme['primary']};
+    }}
+
     QFrame#SummaryCard {{
         background-color: {theme['card']};
         border: 1px solid {theme['border']};
-        border-radius: 10px;
+        border-radius: 11px;
     }}
 
     QLabel#PageTitle {{
-        font-size: 25px;
-        font-weight: 700;
+        font-size: 27px;
+        font-weight: 800;
     }}
 
     QLabel#PageSubtitle {{
         color: {theme['muted']};
         font-size: 13px;
-    }}
-
-    QPushButton {{
-        background-color: {theme['surface']};
-        color: {theme['text']};
-        border: 1px solid {theme['border']};
-        border-radius: 6px;
-        padding: 8px 14px;
-        min-height: 20px;
-    }}
-
-    QPushButton:hover {{
-        border-color: {theme['primary']};
-        background-color: {theme['selection']};
-    }}
-
-    QPushButton:pressed {{
-        background-color: {theme['selection']};
-    }}
-
-    QPushButton:disabled {{
-        color: {theme['muted']};
-        background-color: {theme['background']};
-        border-color: {theme['border']};
     }}
 
     QLineEdit,
@@ -117,8 +188,8 @@ def build_stylesheet(theme):
         background-color: {theme['input']};
         color: {theme['text']};
         border: 1px solid {theme['border']};
-        border-radius: 5px;
-        padding: 7px 9px;
+        border-radius: 7px;
+        padding: 8px 10px;
         selection-background-color: {theme['primary']};
     }}
 
@@ -137,23 +208,23 @@ def build_stylesheet(theme):
         color: {theme['text']};
         gridline-color: {theme['border']};
         border: 1px solid {theme['border']};
-        border-radius: 7px;
+        border-radius: 9px;
         selection-background-color: {theme['selection']};
         selection-color: {theme['text']};
     }}
 
     QTableWidget::item {{
-        padding: 7px;
+        padding: 9px;
         border-bottom: 1px solid {theme['border']};
     }}
 
     QHeaderView::section {{
         background-color: {theme['surface']};
         color: {theme['muted']};
-        padding: 10px;
+        padding: 11px;
         border: none;
         border-bottom: 1px solid {theme['border']};
-        font-weight: 600;
+        font-weight: 700;
     }}
 
     QStatusBar {{

@@ -292,3 +292,52 @@ def delete_transaction(transaction_id, db_path=DATABASE_PATH):
 
     # Return True if a record was deleted.
     return deleted
+
+
+
+
+def get_daily_cashflow(start_date, end_date, db_path=DATABASE_PATH):
+        """Return daily income and expenses for a date range."""
+
+        # Validate both dates.
+        try:
+            start = date.fromisoformat(start_date)
+            end = date.fromisoformat(end_date)
+        except ValueError:
+            raise ValueError("Dates must use YYYY-MM-DD format.")
+
+        if start > end:
+            raise ValueError("Start date cannot be after end date.")
+
+        with database_session(db_path) as connection:
+            rows = connection.execute(
+                """
+                SELECT
+                    transaction_date,
+                    SUM(
+                        CASE WHEN transaction_type = 'income'
+                        THEN amount_minor ELSE 0 END
+                    ) AS income,
+                    SUM(
+                        CASE WHEN transaction_type = 'expense'
+                        THEN amount_minor ELSE 0 END
+                    ) AS expenses
+                FROM transactions
+                WHERE transaction_date BETWEEN ? AND ?
+                GROUP BY transaction_date
+                ORDER BY transaction_date ASC
+                """,
+                (start_date, end_date),
+            ).fetchall()
+
+        return [
+            {
+                "date": row["transaction_date"],
+                "income": from_minor_units(row["income"]),
+                "expenses": from_minor_units(row["expenses"]),
+            }
+            for row in rows
+        ]
+
+
+    
