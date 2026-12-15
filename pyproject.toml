@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "deni-personal-finance"
+version = "1.0.0"
+description = "A desktop personal finance manager built with Python, CustomTkinter and SQLite."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+dependencies = [
+    "customtkinter",
+    "matplotlib",
+]
+
+[project.scripts]
+deni = "main:main"
+
+[tool.setuptools]
+py-modules = ["config", "main"]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["core*", "database*", "ui*"]
+
+[tool.setuptools.package-data]
+database = ["schema.sql"]
