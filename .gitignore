@@ -20,3 +20,4 @@ database/*.db-wal
 
 # Local database backups
 database/backups/
+*.egg-info/

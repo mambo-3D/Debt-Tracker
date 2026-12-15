@@ -7,11 +7,13 @@ from PySide6.QtWidgets import (
     QLabel,
     QPushButton,
     QFrame,
+    QStackedWidget,
 )
 
 import config
 
 from ui_qt.pages.dashboard import DashboardPage
+from ui_qt.pages.transactions import TransactionsPage
 from ui_qt.styles.theme import get_theme, build_stylesheet
 
 
@@ -37,7 +39,6 @@ class DeniMainWindow(QMainWindow):
             config.MIN_HEIGHT,
         )
 
-        # Apply the Qt stylesheet.
         self.setStyleSheet(
             build_stylesheet(self.theme)
         )
@@ -58,10 +59,7 @@ class DeniMainWindow(QMainWindow):
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.setSpacing(0)
 
-        # --------------------------------------------------
         # SIDEBAR
-        # --------------------------------------------------
-
         self.sidebar = QFrame()
         self.sidebar.setObjectName("Sidebar")
         self.sidebar.setFixedWidth(220)
@@ -86,10 +84,18 @@ class DeniMainWindow(QMainWindow):
 
         sidebar_layout.addWidget(logo)
         sidebar_layout.addWidget(subtitle)
-
         sidebar_layout.addSpacing(25)
 
-        # Navigation entries.
+        # CONTENT PAGES
+        self.pages = QStackedWidget()
+
+        self.dashboard = DashboardPage(self.theme)
+        self.transactions = TransactionsPage(self.theme)
+
+        self.pages.addWidget(self.dashboard)
+        self.pages.addWidget(self.transactions)
+
+        # NAVIGATION
         navigation_items = [
             "Dashboard",
             "Transactions",
@@ -100,33 +106,23 @@ class DeniMainWindow(QMainWindow):
             "Settings",
         ]
 
-        for item in navigation_items:
+        self.navigation_buttons = {}
 
+        for item in navigation_items:
             button = QPushButton(item)
             button.setMinimumHeight(42)
+            button.setCheckable(True)
 
-            if item == "Dashboard":
-                button.setStyleSheet(
-                    f"""
-                    QPushButton {{
-                        background-color: {self.theme['primary']};
-                        color: #FFFFFF;
-                        border: none;
-                        font-weight: bold;
-                        text-align: left;
-                        padding-left: 14px;
-                    }}
-                    """
-                )
+            if item in ("Dashboard", "Transactions"):
                 button.clicked.connect(
-                    self.show_dashboard
+                    lambda checked=False, name=item:
+                    self.show_page(name)
                 )
-
             else:
-                # These pages will be migrated in later milestones.
                 button.setEnabled(False)
 
             sidebar_layout.addWidget(button)
+            self.navigation_buttons[item] = button
 
         sidebar_layout.addStretch()
 
@@ -139,28 +135,36 @@ class DeniMainWindow(QMainWindow):
 
         sidebar_layout.addWidget(version_label)
 
-        # --------------------------------------------------
-        # MAIN CONTENT
-        # --------------------------------------------------
-
-        self.content_layout = QVBoxLayout()
-        self.content_layout.setContentsMargins(0, 0, 0, 0)
-
-        self.dashboard = DashboardPage(self.theme)
-
-        self.content_layout.addWidget(self.dashboard)
-
-        # Add sidebar and content to the main layout.
+        # MAIN WINDOW LAYOUT
         main_layout.addWidget(self.sidebar)
-        main_layout.addLayout(
-            self.content_layout,
-            stretch=1,
-        )
+        main_layout.addWidget(self.pages, stretch=1)
 
-    def show_dashboard(self):
-        """Refresh and display the dashboard."""
+        self.show_page("Dashboard")
 
-        self.dashboard.refresh_data()
+    def show_page(self, page_name):
+        """Switch between available application pages."""
+
+        page_map = {
+            "Dashboard": self.dashboard,
+            "Transactions": self.transactions,
+        }
+
+        page = page_map.get(page_name)
+
+        if page is None:
+            return
+
+        self.pages.setCurrentWidget(page)
+
+        if page_name == "Dashboard":
+            self.dashboard.refresh_data()
+
+        elif page_name == "Transactions":
+            self.transactions.refresh_data()
+
+        for name, button in self.navigation_buttons.items():
+            button.setChecked(name == page_name)
+
         self.statusBar().showMessage(
-            "Dashboard refreshed."
+            f"{page_name} opened."
         )
