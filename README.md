@@ -157,6 +157,28 @@ python3 main.py
 
 The SQLite database is initialized automatically when the application starts.
 
+### 5. Try DENI with demo data
+
+Create a separate demo database containing fictional transactions, debts, a savings goal and budgets:
+
+```bash
+python3 scripts/seed_demo.py
+```
+
+By default this creates `database/deni_demo.db`; it does not overwrite your normal database. To recreate the demo database:
+
+```bash
+python3 scripts/seed_demo.py --reset
+```
+
+To use another disposable database path:
+
+```bash
+python3 scripts/seed_demo.py --db /tmp/deni-demo.db
+```
+
+The seeder never changes the normal database configuration. To launch DENI against the demo database, the application's configured database path must be pointed at the demo file.
+
 ### Development and tests
 
 Run the test suite from the repository root:
