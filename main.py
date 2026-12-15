@@ -627,23 +627,36 @@ class DeniApp(ctk.CTk):
 
 
 # ============================================================
-# APPLICATION STARTUP
+# APPLICATION ENTRY POINT
 # ============================================================
 
-# Initialize the database before loading saved preferences.
-initialize_database()
+def main():
+    """
+    Initialize and run the DENI desktop application.
 
-# Load the user's saved appearance preference.
-saved_appearance = get_setting("appearance")
+    Keeping startup inside this function allows the application
+    to be launched through the installed 'deni' console command
+    without starting the GUI merely because this module is imported.
+    """
 
-# Apply the saved appearance and colour palette.
-apply_theme(saved_appearance)
+    # Initialize the database before loading saved preferences.
+    initialize_database()
 
-# Define the default CustomTkinter widget colour theme.
-ctk.set_default_color_theme("blue")
+    # Load the user's saved appearance preference.
+    saved_appearance = get_setting("appearance")
 
-# Create the main DENI application instance.
-app = DeniApp()
+    # Apply the saved appearance and colour palette.
+    apply_theme(saved_appearance)
 
-# Start the application's event loop.
-app.mainloop()
+    # Define the default CustomTkinter widget colour theme.
+    ctk.set_default_color_theme("blue")
+
+    # Create the main DENI application instance.
+    app = DeniApp()
+
+    # Start the application's event loop.
+    app.mainloop()
+
+
+if __name__ == "__main__":
+    main()
