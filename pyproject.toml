@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "deni-personal-finance"
-version = "1.0.0"
+version = "0.1.0"
 description = "A desktop personal finance manager built with Python, CustomTkinter and SQLite."
 readme = "README.md"
 requires-python = ">=3.11"
