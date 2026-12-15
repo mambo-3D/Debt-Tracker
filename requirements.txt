@@ -1,2 +1,4 @@
 customtkinter
 matplotlib
+
+PySide6>=6.12,<7
