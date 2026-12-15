@@ -114,6 +114,8 @@ The `feature/pyside6-ui` branch contains the separate `main_qt.py` entry point a
 
 ## ⚙️ Installation
 
+**Requirements:** Python 3.11 or newer, plus a working desktop environment with Tk support.
+
 ### 1. Clone the repository
 
 ```bash
@@ -123,24 +125,46 @@ cd Debt-Tracker
 
 ### 2. Create and activate a virtual environment
 
+On Linux:
+
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-### 3. Install dependencies
+### 3. Install DENI in editable mode
 
 ```bash
-pip install -r requirements.txt
+python -m pip install --upgrade pip
+python -m pip install -e .
 ```
 
-### 4. Run DENI
+This installs the project and its declared dependencies. Editable mode means code changes in this checkout are used without reinstalling the project.
+
+### 4. Launch DENI
+
+Use the installed console command:
 
 ```bash
-python main.py
+deni
+```
+
+You can also launch it directly from the source checkout:
+
+```bash
+python3 main.py
 ```
 
 The SQLite database is initialized automatically when the application starts.
+
+### Development and tests
+
+Run the test suite from the repository root:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
 
 ## 🧪 Testing
 
@@ -159,6 +183,13 @@ python -W error::ResourceWarning -m unittest discover -s tests -v
 **Current test status: 33 tests passing.**
 
 GitHub Actions runs the test suite on pushes and pull requests.
+
+## 📦 Packaging and License
+
+- Project metadata and dependencies are declared in `pyproject.toml`.
+- Python 3.11 or newer is required.
+- `pip install -e .` installs DENI in editable mode and registers the `deni` command.
+- This project is distributed under the MIT License; see `LICENSE`.
 
 ## 🔒 Data and Architecture
 
