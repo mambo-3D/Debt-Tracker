@@ -1,3 +1,5 @@
+[![Tests](https://github.com/mambo-3D/Debt-Tracker/actions/workflows/tests.yml/badge.svg)](https://github.com/mambo-3D/Debt-Tracker/actions/workflows/tests.yml)
+
 # 💰 DENI — Personal Finance Manager
 
 **DENI** is a Python desktop application for managing personal finances, tracking debts, planning budgets and monitoring savings goals.
