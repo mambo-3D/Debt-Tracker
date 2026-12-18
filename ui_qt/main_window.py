@@ -22,6 +22,8 @@ from ui_qt.pages.budgets import BudgetsPage
 
 from ui_qt.pages.debts import DebtsPage
 
+from ui_qt.pages.savings import SavingsPage
+
 class DeniMainWindow(QMainWindow):
     """Main DENI PySide6 application window."""
 
@@ -101,11 +103,18 @@ class DeniMainWindow(QMainWindow):
             self.theme,
             on_data_change=self.dashboard.refresh_data,
         )
+        self.savings = SavingsPage(
+            self.theme,
+            on_data_change=self.dashboard.refresh_data,
+        )
+
+
 
         self.pages.addWidget(self.dashboard)
         self.pages.addWidget(self.transactions)
         self.pages.addWidget(self.budgets)
         self.pages.addWidget(self.debts)
+        self.pages.addWidget(self.savings)
 
         # NAVIGATION
         navigation_items = [
@@ -125,7 +134,7 @@ class DeniMainWindow(QMainWindow):
             button.setMinimumHeight(42)
             button.setCheckable(True)
 
-            if item in ("Dashboard", "Transactions", "Budgets", "Debts"):
+            if item in ("Dashboard", "Transactions", "Budgets", "Debts", "Savings"):
                 button.clicked.connect(
                     lambda checked=False, name=item:
                     self.show_page(name)
@@ -161,6 +170,7 @@ class DeniMainWindow(QMainWindow):
             "Transactions": self.transactions,
             "Budgets": self.budgets,
             "Debts": self.debts,
+            "Savings": self.savings,
         }
 
         page = page_map.get(page_name)
@@ -181,6 +191,9 @@ class DeniMainWindow(QMainWindow):
 
         elif page_name == "Debts":
             self.debts.refresh_data()
+
+        elif page_name == "Savings":
+            self.savings.refresh_data()
 
         for name, button in self.navigation_buttons.items():
             button.setChecked(name == page_name)
