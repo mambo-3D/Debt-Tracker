@@ -1,4 +1,6 @@
 
+"""Main DENI PySide6 application window."""
+
 from PySide6.QtWidgets import (
     QMainWindow,
     QWidget,
@@ -13,16 +15,15 @@ from PySide6.QtWidgets import (
 import config
 
 from ui_qt.pages.dashboard import DashboardPage
-
 from ui_qt.pages.transactions import TransactionsPage
+from ui_qt.pages.budgets import BudgetsPage
+from ui_qt.pages.debts import DebtsPage
+from ui_qt.pages.savings import SavingsPage
+from ui_qt.pages.reports import ReportsPage
+from ui_qt.pages.settings import SettingsPage
 
 from ui_qt.styles.theme import get_theme, build_stylesheet
 
-from ui_qt.pages.budgets import BudgetsPage
-
-from ui_qt.pages.debts import DebtsPage
-
-from ui_qt.pages.savings import SavingsPage
 
 class DeniMainWindow(QMainWindow):
     """Main DENI PySide6 application window."""
@@ -66,7 +67,10 @@ class DeniMainWindow(QMainWindow):
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.setSpacing(0)
 
+        # ==========================================
         # SIDEBAR
+        # ==========================================
+
         self.sidebar = QFrame()
         self.sidebar.setObjectName("Sidebar")
         self.sidebar.setFixedWidth(220)
@@ -93,30 +97,47 @@ class DeniMainWindow(QMainWindow):
         sidebar_layout.addWidget(subtitle)
         sidebar_layout.addSpacing(25)
 
+        # ==========================================
         # CONTENT PAGES
+        # ==========================================
+
         self.pages = QStackedWidget()
 
         self.dashboard = DashboardPage(self.theme)
+
         self.transactions = TransactionsPage(self.theme)
+
         self.budgets = BudgetsPage(self.theme)
+
         self.debts = DebtsPage(
             self.theme,
             on_data_change=self.dashboard.refresh_data,
         )
+
         self.savings = SavingsPage(
             self.theme,
             on_data_change=self.dashboard.refresh_data,
         )
 
+        self.reports = ReportsPage(self.theme)
 
+        self.settings = SettingsPage(
+            self.theme,
+        )
 
+        # Register every page in the stack.
         self.pages.addWidget(self.dashboard)
         self.pages.addWidget(self.transactions)
         self.pages.addWidget(self.budgets)
         self.pages.addWidget(self.debts)
         self.pages.addWidget(self.savings)
+        self.pages.addWidget(self.reports)
+        self.pages.addWidget(self.settings)
 
+        # ==========================================
         # NAVIGATION
+        # ==========================================
+
         navigation_items = [
             "Dashboard",
             "Transactions",
@@ -130,19 +151,19 @@ class DeniMainWindow(QMainWindow):
         self.navigation_buttons = {}
 
         for item in navigation_items:
+
             button = QPushButton(item)
+            button.setObjectName("NavButton")
             button.setMinimumHeight(42)
             button.setCheckable(True)
 
-            if item in ("Dashboard", "Transactions", "Budgets", "Debts", "Savings"):
-                button.clicked.connect(
-                    lambda checked=False, name=item:
-                    self.show_page(name)
-                )
-            else:
-                button.setEnabled(False)
+            button.clicked.connect(
+                lambda checked=False, name=item:
+                self.show_page(name)
+            )
 
             sidebar_layout.addWidget(button)
+
             self.navigation_buttons[item] = button
 
         sidebar_layout.addStretch()
@@ -150,13 +171,17 @@ class DeniMainWindow(QMainWindow):
         version_label = QLabel(
             f"Version {config.APP_VERSION}"
         )
+
         version_label.setStyleSheet(
             f"color: {self.theme['muted']}; font-size: 11px;"
         )
 
         sidebar_layout.addWidget(version_label)
 
+        # ==========================================
         # MAIN WINDOW LAYOUT
+        # ==========================================
+
         main_layout.addWidget(self.sidebar)
         main_layout.addWidget(self.pages, stretch=1)
 
@@ -171,6 +196,8 @@ class DeniMainWindow(QMainWindow):
             "Budgets": self.budgets,
             "Debts": self.debts,
             "Savings": self.savings,
+            "Reports": self.reports,
+            "Settings": self.settings,
         }
 
         page = page_map.get(page_name)
@@ -180,6 +207,7 @@ class DeniMainWindow(QMainWindow):
 
         self.pages.setCurrentWidget(page)
 
+        # Refresh pages when they are opened.
         if page_name == "Dashboard":
             self.dashboard.refresh_data()
 
@@ -195,6 +223,13 @@ class DeniMainWindow(QMainWindow):
         elif page_name == "Savings":
             self.savings.refresh_data()
 
+        elif page_name == "Reports":
+            self.reports.refresh_reports()
+
+        # Settings loads its preferences during initialization.
+        # No refresh_data() method is required.
+
+        # Update active navigation button.
         for name, button in self.navigation_buttons.items():
             button.setChecked(name == page_name)
 
