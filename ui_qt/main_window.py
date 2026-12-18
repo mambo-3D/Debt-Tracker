@@ -13,9 +13,14 @@ from PySide6.QtWidgets import (
 import config
 
 from ui_qt.pages.dashboard import DashboardPage
+
 from ui_qt.pages.transactions import TransactionsPage
+
 from ui_qt.styles.theme import get_theme, build_stylesheet
 
+from ui_qt.pages.budgets import BudgetsPage
+
+from ui_qt.pages.debts import DebtsPage
 
 class DeniMainWindow(QMainWindow):
     """Main DENI PySide6 application window."""
@@ -91,9 +96,16 @@ class DeniMainWindow(QMainWindow):
 
         self.dashboard = DashboardPage(self.theme)
         self.transactions = TransactionsPage(self.theme)
+        self.budgets = BudgetsPage(self.theme)
+        self.debts = DebtsPage(
+            self.theme,
+            on_data_change=self.dashboard.refresh_data,
+        )
 
         self.pages.addWidget(self.dashboard)
         self.pages.addWidget(self.transactions)
+        self.pages.addWidget(self.budgets)
+        self.pages.addWidget(self.debts)
 
         # NAVIGATION
         navigation_items = [
@@ -113,7 +125,7 @@ class DeniMainWindow(QMainWindow):
             button.setMinimumHeight(42)
             button.setCheckable(True)
 
-            if item in ("Dashboard", "Transactions"):
+            if item in ("Dashboard", "Transactions", "Budgets", "Debts"):
                 button.clicked.connect(
                     lambda checked=False, name=item:
                     self.show_page(name)
@@ -147,6 +159,8 @@ class DeniMainWindow(QMainWindow):
         page_map = {
             "Dashboard": self.dashboard,
             "Transactions": self.transactions,
+            "Budgets": self.budgets,
+            "Debts": self.debts,
         }
 
         page = page_map.get(page_name)
@@ -161,6 +175,12 @@ class DeniMainWindow(QMainWindow):
 
         elif page_name == "Transactions":
             self.transactions.refresh_data()
+
+        elif page_name == "Budgets":
+            self.budgets.refresh_data()
+
+        elif page_name == "Debts":
+            self.debts.refresh_data()
 
         for name, button in self.navigation_buttons.items():
             button.setChecked(name == page_name)
