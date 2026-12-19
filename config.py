@@ -58,11 +58,76 @@ COLORS = DARK_THEME.copy()
 # FILESYSTEM CONFIGURATION
 # ============================================================
 
-# Import Path to work with filesystem paths.
+import os
+import sys
 from pathlib import Path
 
-# Find the directory containing this project.
+
+# Directory containing the installed package or source project.
 BASE_DIR = Path(__file__).resolve().parent
 
-# Define where DENI's SQLite database will live.
-DATABASE_PATH = BASE_DIR / "database" / "deni.db"
+
+# Detect whether DENI is running directly from its source checkout.
+IS_SOURCE_CHECKOUT = (
+    (BASE_DIR / "pyproject.toml").is_file()
+    and (BASE_DIR / "database" / "schema.sql").is_file()
+)
+
+
+# Original database location.
+# This is retained for safe migration during installed launches.
+LEGACY_DATABASE_PATH = BASE_DIR / "database" / "deni.db"
+
+
+def get_user_data_directory():
+    """
+    Return DENI's persistent user-data directory.
+
+    Development:
+        Uses the project's database directory.
+
+    Linux:
+        ~/.local/share/deni/
+
+    Windows:
+        %APPDATA%/DENI/
+
+    macOS:
+        ~/Library/Application Support/DENI/
+    """
+
+    if IS_SOURCE_CHECKOUT:
+        return BASE_DIR / "database"
+
+    if sys.platform == "win32":
+        base = Path(
+            os.environ.get(
+                "APPDATA",
+                Path.home() / "AppData" / "Roaming"
+            )
+        )
+
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library" / "Application Support"
+
+    else:
+        base = Path(
+            os.environ.get(
+                "XDG_DATA_HOME",
+                Path.home() / ".local" / "share"
+            )
+        )
+
+    return base / "deni"
+
+
+# Persistent application data directory.
+USER_DATA_DIR = get_user_data_directory()
+
+
+# Active database location.
+DATABASE_PATH = USER_DATA_DIR / "deni.db"
+
+
+# Backup directory.
+BACKUP_DIRECTORY = USER_DATA_DIR / "backups"

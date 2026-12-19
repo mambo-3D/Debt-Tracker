@@ -1,78 +1,139 @@
-# Import SQLite, Python's built-in database engine.
+import os
 import sqlite3
 
-# Import contextmanager to manage database connection lifecycles.
 from contextlib import contextmanager
-
-# Import the database path from our configuration.
-from config import DATABASE_PATH
-
-# Import Path for locating the schema file.
 from pathlib import Path
 
+from config import (
+    DATABASE_PATH,
+    LEGACY_DATABASE_PATH,
+)
 
-# Create and return a database connection.
+
+def migrate_legacy_database(
+    legacy_path=LEGACY_DATABASE_PATH,
+    target_path=DATABASE_PATH,
+):
+    """
+    Safely copy an existing database to its new location.
+
+    Never overwrites an existing destination.
+    Uses SQLite's online backup mechanism.
+    """
+
+    legacy_path = Path(legacy_path)
+    target_path = Path(target_path)
+
+    # Nothing to migrate if both paths are identical.
+    if legacy_path.resolve() == target_path.resolve():
+        return False
+
+    # Never overwrite an existing user database.
+    if target_path.exists():
+        return False
+
+    # Nothing to migrate if the legacy database is absent.
+    if not legacy_path.is_file():
+        return False
+
+    target_path.parent.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    # Reserve the destination without overwriting another file.
+    try:
+        file_descriptor = os.open(
+            target_path,
+            os.O_CREAT | os.O_EXCL | os.O_WRONLY,
+            0o600
+        )
+        os.close(file_descriptor)
+
+    except FileExistsError:
+        return False
+
+    try:
+        # Copy the database safely.
+        with sqlite3.connect(legacy_path) as source:
+            with sqlite3.connect(target_path) as destination:
+                source.backup(destination)
+
+        # Verify the copied database.
+        with sqlite3.connect(target_path) as connection:
+            result = connection.execute(
+                "PRAGMA integrity_check"
+            ).fetchone()[0]
+
+        if result != "ok":
+            raise sqlite3.DatabaseError(
+                f"Database migration integrity check failed: {result}"
+            )
+
+        print("Legacy database migrated successfully.")
+        print(f"New database: {target_path}")
+
+        return True
+
+    except Exception:
+        # Remove an incomplete migration.
+        target_path.unlink(missing_ok=True)
+        raise
+
+
 def get_connection(db_path=DATABASE_PATH):
+    """Create and return a database connection."""
 
-    # Ensure the database directory exists.
-    db_path.parent.mkdir(parents=True, exist_ok=True)
+    db_path = Path(db_path)
 
-    # Connect to the SQLite database.
+    db_path.parent.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
     connection = sqlite3.connect(db_path)
 
-    # Enable foreign key enforcement.
     connection.execute("PRAGMA foreign_keys = ON")
 
-    # Return rows as dictionary-like objects.
     connection.row_factory = sqlite3.Row
 
-    # Return the active connection.
     return connection
 
 
-# Manage a database connection safely.
 @contextmanager
 def database_session(db_path=DATABASE_PATH):
+    """Manage database transactions safely."""
 
-    # Open a database connection.
     connection = get_connection(db_path)
 
     try:
-
-        # Give the caller access to the connection.
         yield connection
-
-        # Save changes if everything succeeds.
         connection.commit()
 
     except Exception:
-
-        # Undo unfinished changes if an error occurs.
         connection.rollback()
-
-        # Pass the error back to the caller.
         raise
 
     finally:
-
-        # Always close the connection.
         connection.close()
 
 
-# Create database tables if they do not exist.
 def initialize_database(db_path=DATABASE_PATH):
+    """Initialize the database and create required tables."""
 
-    # Locate the SQL schema file.
+    db_path = Path(db_path)
+
+    # Migrate only when initializing DENI's configured database.
+    if db_path.resolve() == Path(DATABASE_PATH).resolve():
+        migrate_legacy_database()
+
     schema_path = Path(__file__).with_name("schema.sql")
 
-    # Read the SQL instructions.
-    schema = schema_path.read_text(encoding="utf-8")
+    schema = schema_path.read_text(
+        encoding="utf-8"
+    )
 
-    # Open a managed database session.
     with database_session(db_path) as connection:
-
-        # Execute all schema instructions.
         connection.executescript(schema)
 
-    # Confirm successful initialization.
     print("DENI database initialized successfully.")
