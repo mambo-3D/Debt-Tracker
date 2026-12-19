@@ -20,4 +20,6 @@ database/*.db-wal
 
 # Local database backups
 database/backups/
+
+# Python package build artifacts
 *.egg-info/
