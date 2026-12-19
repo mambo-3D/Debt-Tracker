@@ -1,232 +1,107 @@
 [![Tests](https://github.com/mambo-3D/Debt-Tracker/actions/workflows/tests.yml/badge.svg)](https://github.com/mambo-3D/Debt-Tracker/actions/workflows/tests.yml)
 
-# 💰 DENI — Personal Finance Manager
+# DENI — Personal Finance Manager
 
-**DENI** is a Python desktop application for recording transactions, managing budgets and debts, tracking savings goals, and reviewing personal cash flow.
+DENI is a Python desktop application for recording transactions, managing budgets and debts, tracking savings goals, and reviewing personal cash flow.
 
-The primary application uses **Python, CustomTkinter and SQLite**. Financial calculations are kept in a separate core layer and tested independently from the desktop interface.
+The **primary desktop interface on the `archive/pyside6-experiment` branch is built with PySide6**. Financial operations are implemented in a separate Python core and persisted in SQLite.
 
-## 🚀 Features
+> **Branch note:** The PySide6 application is currently developed on `archive/pyside6-experiment`. The repository's default `main` branch still contains the earlier CustomTkinter application. This branch has not yet been promoted to `main`.
 
-### Dashboard
-- View a financial overview in one place.
-- Review income and expense totals.
-- Monitor outstanding debt and net cash flow.
-- Open the transaction, budget, debt, savings, reports and settings interfaces.
+## Features
 
-### Transactions
-- Record income and expenses.
-- Categorize transactions.
-- Browse transaction history.
-- Search and filter transaction records.
-- Delete transactions.
+- **Dashboard:** income, expenses, net cash flow, debt overview, and cash-flow visualization.
+- **Transactions:** record, search, filter, review, and delete income and expense entries.
+- **Budgets:** create, update, and delete monthly category budgets; monitor spending and remaining limits.
+- **Debts:** track creditors and balances, record repayments, and review repayment history.
+- **Savings:** manage goals, record contributions, and monitor progress.
+- **Reports:** review cash flow, category spending, debt progress, and savings progress over a selected date range.
+- **Settings:** save appearance and date-format preferences; inspect the database location and create backups.
+- **Database backups:** create timestamped SQLite backups using SQLite's online backup API and verify the resulting database with `PRAGMA integrity_check`.
 
-### Budget Management
-- Create monthly budgets by category.
-- Track spending against budget limits.
-- Monitor budget progress.
-- Update and delete budgets.
-
-### Debt Management
-- Track multiple debts and creditors.
-- Record partial and full repayments.
-- Maintain repayment history.
-- Monitor outstanding balances.
-- Automatically mark fully repaid debts as paid.
-
-### Savings Goals
-- Create and manage savings goals.
-- Record contributions.
-- Track savings progress.
-- Review contribution history.
-- Identify completed goals.
-
-### Financial Reports
-- Generate reports for a selected date range.
-- Review monthly income, expenses and net cash flow.
-- Analyze expenses by category.
-- Review debt repayment progress.
-- Review savings progress.
-- View financial summaries and charts in the reports interface.
-
-### Settings and Appearance
-- Save application preferences in SQLite.
-- Choose Dark, Light or System appearance.
-- Select a supported date format.
-- Apply appearance changes through a centralized theme manager.
-
-### Database Backup
-- Create timestamped SQLite database backups.
-- Store backups in the application's `backups/` directory by default.
-- Use SQLite's backup API to create the database copy.
-
-## 🛠 Technology Stack
+## Technology
 
 | Technology | Purpose |
 |---|---|
-| Python 3 | Application logic |
-| CustomTkinter | Primary desktop interface |
-| SQLite | Local persistent storage |
-| Matplotlib | Financial charts and visualization |
+| Python 3.11+ | Application and business logic |
+| PySide6 | Primary desktop interface |
+| SQLite | Local data persistence |
+| Matplotlib | Financial charts |
 | unittest | Automated tests |
-| Git and GitHub Actions | Version control and CI |
+| GitHub Actions | Continuous integration |
 
-A separate **PySide6 UI migration branch** is also available: [`feature/pyside6-ui`](https://github.com/mambo-3D/Debt-Tracker/tree/feature/pyside6-ui). It currently contains a Qt main window and dashboard migration work; the other navigation pages are not yet implemented in that branch.
+CustomTkinter remains in the dependency list because legacy theme code is still present in the repository. It is not the primary interface on this branch; removing the remaining legacy code and dependency is part of the cleanup work.
 
-## 📁 Project Structure
+## Architecture
 
-```text
-Debt-Tracker/
-├── core/
-│   ├── budgets.py
-│   ├── database_backup.py
-│   ├── debts.py
-│   ├── finance.py
-│   ├── money.py
-│   ├── reports.py
-│   ├── savings.py
-│   ├── settings.py
-│   └── theme_manager.py
-├── database/
-│   ├── connection.py
-│   └── schema.sql
-├── tests/
-│   ├── test_budgets.py
-│   ├── test_debts.py
-│   ├── test_finance.py
-│   ├── test_reports.py
-│   └── test_savings.py
-├── ui/
-│   ├── budgets.py
-│   ├── debts.py
-│   ├── reports.py
-│   ├── savings.py
-│   ├── settings.py
-│   ├── transaction_history.py
-│   └── transactions.py
-├── config.py
-├── main.py
-├── requirements.txt
-└── README.md
-```
+- `ui_qt/` contains the PySide6 window, pages, widgets, and shared Qt theme.
+- `core/` contains financial operations, settings, money conversion, reports, and backup logic.
+- `database/` contains SQLite connection management and the schema.
+- `tests/` contains automated tests for core behavior and database migration.
 
-The `feature/pyside6-ui` branch contains the separate `main_qt.py` entry point and `ui_qt/` components.
+Financial amounts are stored as integer minor units to avoid binary floating-point arithmetic. Monetary input is converted through `Decimal`. Database operations use managed sessions with commit/rollback handling.
 
-## ⚙️ Installation
+## Installation
 
-**Requirements:** Python 3.11 or newer, plus a working desktop environment with Tk support.
+Requirements: Python 3.11 or newer and a working desktop environment.
 
-### 1. Clone the repository
+Clone the PySide6 branch:
 
 ```bash
-git clone https://github.com/mambo-3D/Debt-Tracker.git
+git clone --branch archive/pyside6-experiment https://github.com/mambo-3D/Debt-Tracker.git
 cd Debt-Tracker
 ```
 
-### 2. Create and activate a virtual environment
-
-On Linux:
+Create and activate a virtual environment:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-### 3. Install DENI in editable mode
+Install DENI:
 
 ```bash
 python -m pip install --upgrade pip
 python -m pip install -e .
 ```
 
-This installs the project and its declared dependencies. Editable mode means code changes in this checkout are used without reinstalling the project.
-
-### 4. Launch DENI
-
-Use the installed console command:
+Launch the application:
 
 ```bash
 deni
 ```
 
-You can also launch it directly from the source checkout:
+You can also run it from the source checkout:
 
 ```bash
-python3 main.py
+python main.py
 ```
 
-The SQLite database is initialized automatically when the application starts.
+The application initializes its SQLite database on startup. Installed builds store persistent application data in the platform's user-data directory; source checkouts use the repository's `database/` directory.
 
-### 5. Try DENI with demo data
+## Development and tests
 
-Create a separate demo database containing fictional transactions, debts, a savings goal and budgets:
-
-```bash
-python3 scripts/seed_demo.py
-```
-
-By default this creates `database/deni_demo.db`; it does not overwrite your normal database. To recreate the demo database:
-
-```bash
-python3 scripts/seed_demo.py --reset
-```
-
-To use another disposable database path:
-
-```bash
-python3 scripts/seed_demo.py --db /tmp/deni-demo.db
-```
-
-The seeder never changes the normal database configuration. To launch DENI against the demo database, the application's configured database path must be pointed at the demo file.
-
-### Development and tests
-
-Run the test suite from the repository root:
-
-```bash
-python -m unittest discover -s tests -v
-```
-
-
-## 🧪 Testing
-
-Run the automated test suite:
-
-```bash
-python -m unittest discover -s tests -v
-```
-
-Run with resource warnings treated as errors:
+Run the full test suite:
 
 ```bash
 python -W error::ResourceWarning -m unittest discover -s tests -v
 ```
 
-**Current test status: 33 tests passing.**
+GitHub Actions runs the test suite on pushes and pull requests using Python 3.11, 3.12, and 3.13.
 
-GitHub Actions runs the test suite on pushes and pull requests.
+## Known limitations and remaining work
 
-## 📦 Packaging and License
+- The PySide6 branch is not yet the repository's default branch.
+- Legacy CustomTkinter code and its dependency have not yet been fully removed.
+- The saved date-format preference is not yet applied consistently across every Qt page.
+- Appearance changes are saved, but the current interface asks the user to restart DENI to apply the theme throughout the application.
+- Backups are created and integrity-checked; a guided restore workflow is not yet provided.
+- The database is local SQLite storage and is not encrypted by DENI. Protect the operating-system account and backup files accordingly.
 
-- Project metadata and dependencies are declared in `pyproject.toml`.
-- Python 3.11 or newer is required.
-- `pip install -e .` installs DENI in editable mode and registers the `deni` command.
-- This project is distributed under the MIT License; see `LICENSE`.
+## License
 
-## 🔒 Data and Architecture
-
-- SQLite provides local data persistence.
-- Financial amounts are stored as integer minor units to avoid floating-point money calculations.
-- Financial logic is separated from the user interface.
-- Database sessions manage database connections and transactions.
-- Automated tests cover financial calculations, budgets, debts, reports and savings.
-- Database backups use SQLite's built-in backup mechanism.
-
-## 🧭 Project Status
-
-DENI's primary CustomTkinter application includes transaction management, budgets, debts, savings, reports, settings and database backup functionality.
-
-The PySide6 branch is an ongoing UI migration experiment and is not yet feature-equivalent to the primary application.
+DENI is distributed under the MIT License. See [LICENSE](LICENSE).
 
 ---
 
